@@ -122,6 +122,9 @@ struct MediaPropertyRegularSectionView: View {
   @FocusState private var currentFocusItem: MediaPropertySectionMediaItemViewModel?
   @State private var lastFocusItem: MediaPropertySectionMediaItemViewModel?
   @State private var cardRowHeight: CGFloat = 0
+  /// Nil until a tab is picked, which means the first tab ("All", when there is one).
+  @State private var selectedFilterValue: String?
+  @State private var filterTabsFocused = false
   var useScale = false
   var scaleFactor: CGFloat = 0.7
   var lookForBackground = false
@@ -165,7 +168,7 @@ struct MediaPropertyRegularSectionView: View {
                   // Like Android: only reachable with Up from this row's own cards. Down from
                   // the row above goes straight to the cards, rather than to whichever of View
                   // All and the cards happens to be closer to the previously focused card.
-                  ViewAllButton(canFocus: currentFocusItem != nil, action: {
+                  ViewAllButton(canFocus: currentFocusItem != nil || filterTabsFocused, action: {
                     debugPrint("View All pressed")
                     let params = SectionViewAllParams(
                       property: property,
@@ -189,9 +192,29 @@ struct MediaPropertyRegularSectionView: View {
             .padding(.bottom, 10)
             .padding(.leading, 10)
 
-            if alignment == .center && items.count < 5 {
+            if let filterTabs {
+              SectionFilterRow(
+                tabs: filterTabs,
+                corners: SectionFilterCorners(filterStyle: property.styling?.filter_style),
+                selectedValue: Binding(
+                  get: { filterValue }, set: { selectedFilterValue = $0 }),
+                // Like View All: Down from the row above goes straight to the cards, so the
+                // tabs are only reachable with Up from them - unless a tab left no cards.
+                canFocus: currentFocusItem != nil || shownItems.isEmpty,
+                onFocusChange: { filterTabsFocused = $0 }
+              )
+              .padding(.leading, 10)
+              .padding(.top, 10)
+            }
+
+            if filterTabs != nil && shownItems.isEmpty {
+              Text("Nothing to display")
+                .font(.rowSubtitle)
+                .frame(height: max(cardRowHeight, 200), alignment: .leading)
+                .padding(.leading, 10)
+            } else if alignment == .center && shownItems.count < 5 {
               HStack(alignment: .top, spacing: 30) {
-                ForEach(items) { item in
+                ForEach(shownItems) { item in
                   SectionItemView(
                     sectionId: section.id,
                     pageId: pageId,
@@ -217,7 +240,7 @@ struct MediaPropertyRegularSectionView: View {
                 // hundreds of cards across their rows, and building them all up front held the
                 // main thread for seconds when the page opened.
                 LazyHStack(alignment: .center, spacing: 30) {
-                  ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                  ForEach(Array(shownItems.enumerated()), id: \.offset) { _, item in
                     SectionItemView(
                       sectionId: section.id,
                       pageId: pageId,
@@ -252,7 +275,10 @@ struct MediaPropertyRegularSectionView: View {
               // which keeps the cards lined up with the section title.
               .padding(.leading, -Self.focusOverhang)
               .defaultFocus(
-                $currentFocusItem, lastFocusItem ?? items.first, priority: .userInitiated
+                $currentFocusItem,
+                // The last focused card may have been filtered out since.
+                lastFocusItem.flatMap { shownItems.contains($0) ? $0 : nil } ?? shownItems.first,
+                priority: .userInitiated
               )
               .onChange(of: currentFocusItem) {
                 if currentFocusItem != nil {
@@ -319,6 +345,21 @@ struct MediaPropertyRegularSectionView: View {
     }
     debugPrint("section \(section.id) has \(sectionItems.count) items")
     self.items = sectionItems
+  }
+
+  /// The section's filter tabs, when they show on the page.
+  private var filterTabs: SectionFilterTabs? {
+    section.filterTabs.flatMap { $0.showOnPage ? $0 : nil }
+  }
+
+  private var filterValue: String {
+    selectedFilterValue ?? filterTabs?.options.first?.value ?? ""
+  }
+
+  /// The section's cards, narrowed down by the selected filter tab.
+  private var shownItems: [MediaPropertySectionMediaItemViewModel] {
+    guard let filterTabs else { return items }
+    return items.filter { filterTabs.matches($0.sectionItem?.media, value: filterValue) }
   }
 
   var titleIcon: String {
