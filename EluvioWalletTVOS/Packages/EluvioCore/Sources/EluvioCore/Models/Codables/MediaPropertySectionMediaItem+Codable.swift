@@ -4,7 +4,7 @@ import SwiftyJSON
 extension MediaPropertySectionMediaItem: Decodable {
   public enum CodingKeys: String, CodingKey {
     case id, catalog_title, description, description_rich_text, controls
-    case viewed_settings, tags, end_time, offerings, start_time, stream_start_time
+    case viewed_settings, tags, attributes, end_time, offerings, start_time, stream_start_time
     case label, live_video, gallery, headers, media, media_lists, media_catalog_id
     case media_file, media_link, media_type, poster_image
     case thumbnail_image_square, thumbnail_image_portrait, thumbnail_image_landscape
@@ -26,6 +26,10 @@ extension MediaPropertySectionMediaItem: Decodable {
     controls = try container.decodeIfPresent(String.self, forKey: .controls)
     viewed_settings = try container.decodeIfPresent(JSON.self, forKey: .viewed_settings)
     tags = try container.decodeIfPresent([JSON].self, forKey: .tags)
+    // Each value may be a list or a single string. Leniently, so odd values don't fail the item.
+    attributes = (try? container.decodeIfPresent(JSON.self, forKey: .attributes))?
+      .dictionary?
+      .mapValues { $0.array?.compactMap { $0.string } ?? $0.string.map { [$0] } ?? [] }
     end_time = try container.decodeIfPresent(String.self, forKey: .end_time)
     offerings = try container.decodeIfPresent([String].self, forKey: .offerings)
     start_time = try container.decodeIfPresent(String.self, forKey: .start_time)
@@ -77,6 +81,7 @@ extension MediaPropertySectionMediaItem: Decodable {
     try container.encodeIfPresent(controls, forKey: .controls)
     try container.encodeIfPresent(viewed_settings, forKey: .viewed_settings)
     try container.encodeIfPresent(tags, forKey: .tags)
+    try container.encodeIfPresent(attributes, forKey: .attributes)
     try container.encodeIfPresent(end_time, forKey: .end_time)
     try container.encodeIfPresent(offerings, forKey: .offerings)
     try container.encodeIfPresent(start_time, forKey: .start_time)

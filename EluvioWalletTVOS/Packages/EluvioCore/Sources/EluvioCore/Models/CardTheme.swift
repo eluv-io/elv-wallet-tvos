@@ -9,6 +9,8 @@ import Foundation
 /// from the Property, its Pages and its Sections.
 public struct PropertyStyling: Codable {
   public var card_themes: [String: CardTheme]?
+  /// Corners of "box" filter tabs: "rounded" (default), "squared" or "alternating".
+  public var filter_style: String?
 }
 
 /// Defines the visuals of a card. Referenced by `card_theme_id` on

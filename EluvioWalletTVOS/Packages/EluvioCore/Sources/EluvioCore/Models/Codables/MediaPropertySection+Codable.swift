@@ -3,7 +3,7 @@ import SwiftyJSON
 
 extension MediaPropertySection: Decodable {
   public enum CodingKeys: String, CodingKey {
-    case id, content, description, authorized, display, label, permissions, type, hero_items, sections_resolved, visibility, resolvedPermissions
+    case id, content, description, authorized, display, label, permissions, type, hero_items, sections_resolved, filters, visibility, resolvedPermissions
   }
 
   public convenience init(from decoder: Decoder) throws {
@@ -19,6 +19,8 @@ extension MediaPropertySection: Decodable {
     type = try container.decodeIfPresent(String.self, forKey: .type)
     hero_items = try container.decodeIfPresent(JSON.self, forKey: .hero_items)
     sections_resolved = try container.decodeIfPresent([MediaPropertySection].self, forKey: .sections_resolved)
+    // Leniently, so a malformed filter config only costs the tabs, not the section.
+    filters = try? container.decodeIfPresent(SectionFilters.self, forKey: .filters)
     visibility = try container.decodeIfPresent(String.self, forKey: .visibility)
   }
 
@@ -34,6 +36,7 @@ extension MediaPropertySection: Decodable {
     try container.encodeIfPresent(type, forKey: .type)
     try container.encodeIfPresent(hero_items, forKey: .hero_items)
     try container.encodeIfPresent(sections_resolved, forKey: .sections_resolved)
+    try container.encodeIfPresent(filters, forKey: .filters)
     try container.encodeIfPresent(visibility, forKey: .visibility)
   }
 }

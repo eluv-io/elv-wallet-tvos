@@ -232,6 +232,8 @@ public final class MediaPropertySection: Identifiable, Hashable, Permissionable,
   public var type: String?
   public var hero_items: JSON?
   public var sections_resolved: [MediaPropertySection]?
+  /// The section's filter tabs. See `filterTabs`.
+  public var filters: SectionFilters?
   /// "authenticated" (signed-in only), "unauthenticated" (signed-out only), or empty for always.
   public var visibility: String?
   public var resolvedPermissions: ResolvedPermission?
@@ -275,6 +277,8 @@ public final class MediaPropertySection: Identifiable, Hashable, Permissionable,
       && lhs.content == rhs.content
       && lhs.hero_items == rhs.hero_items
       && lhs.sections_resolved == rhs.sections_resolved
+      // Otherwise a section cached before it had tabs would keep showing without them.
+      && lhs.filterTabs == rhs.filterTabs
   }
 
   public func hash(into hasher: inout Hasher) {
@@ -380,6 +384,8 @@ public final class MediaPropertySectionMediaItem: Identifiable, Hashable, Permis
   public var controls: String? = ""
   public var viewed_settings: JSON?
   public var tags: [JSON]?
+  /// Attribute ID to its values. Section filter tabs filter by these.
+  public var attributes: [String: [String]]?
   public var end_time: String? = ""
   public var offerings: [String]? = []
   public var start_time: String? = ""
