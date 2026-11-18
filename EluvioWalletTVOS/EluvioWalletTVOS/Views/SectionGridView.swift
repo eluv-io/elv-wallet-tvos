@@ -26,7 +26,11 @@ struct SectionGridView: View {
   var fixedColumnCount: Int? = nil
   /// See MediaGridView.lazy
   var lazy = true
+  /// Show the section's filter tabs above the grid, when it has any.
+  var showFilterTabs = false
 
+  /// Nil until a tab is picked, which means the first tab ("All", when there is one).
+  @State private var selectedFilterValue: String?
   @State var inlineBackgroundUrl: String? = nil
   var hasBackground: Bool {
     if let background = inlineBackgroundUrl {
@@ -66,16 +70,48 @@ struct SectionGridView: View {
     }
   }
 
+  private var filterTabs: SectionFilterTabs? {
+    showFilterTabs ? section.filterTabs : nil
+  }
+
+  private var filterValue: String {
+    selectedFilterValue ?? filterTabs?.options.first?.value ?? ""
+  }
+
+  /// The items narrowed down by the selected filter tab, then capped, so a tab can find items
+  /// past the cap.
+  private var shownItems: [MediaPropertySectionMediaItemViewModel] {
+    let filtered =
+      filterTabs.map { tabs in
+        items.filter { tabs.matches($0.sectionItem?.media, value: filterValue) }
+      } ?? items
+    return Array(filtered.prefix(100))
+  }
+
   var body: some View {
     MediaGridView(
       property: property, pageId: pageId, sectionId: section.id,
-      title: title, items: items,
+      title: title, items: shownItems,
       titleAlignment: titleAlignment, gridAlignment: gridAlignment,
       cardTheme: cardTheme, showItemTitles: showItemTitles,
       forceDisplay: forceDisplay, useScale: useScale,
       margin: margin, topPadding: topPadding,
       backgroundUrl: showBackground ? inlineBackgroundUrl : nil,
-      gridSpacing: gridSpacing, fixedColumnCount: fixedColumnCount, lazy: lazy
+      gridSpacing: gridSpacing, fixedColumnCount: fixedColumnCount, lazy: lazy,
+      belowTitle: filterTabs.map { tabs in
+        AnyView(
+          VStack(alignment: .leading, spacing: 20) {
+            SectionFilterRow(
+              tabs: tabs,
+              corners: SectionFilterCorners(filterStyle: property.styling?.filter_style),
+              selectedValue: Binding(get: { filterValue }, set: { selectedFilterValue = $0 })
+            )
+            if shownItems.isEmpty {
+              Text("Nothing to display").font(.rowSubtitle)
+            }
+          }
+        )
+      }
     )
     // Keyed on section so the grid reloads when the same view instance is
     // handed a different section (e.g. SearchView's single-section layout).
@@ -83,7 +119,6 @@ struct SectionGridView: View {
       guard let content = section.content else { return }
       items =
         content
-        .prefix(100)
         .filter { $0.resolvedPermissions?.hide != true }
         .map { MediaPropertySectionMediaItemViewModel.create(item: $0) }
       if showBackground {
@@ -150,6 +185,8 @@ struct MediaGridView: View {
   /// page below other rows: the focus engine can only move to cards that exist, so if the
   /// grid's first row is just off screen, Down from the row above has nowhere to go.
   var lazy = true
+  /// Shown between the title and the grid, like a section's filter tabs.
+  var belowTitle: AnyView? = nil
 
   var aspectRatio: AspectRatio {
     forceDisplay ?? items.first?.thumb_aspect_ratio ?? .square
@@ -245,6 +282,10 @@ struct MediaGridView: View {
       }
       .padding(.top, topPadding)
       .padding(.bottom, 20)
+
+      if let belowTitle {
+        belowTitle.padding(.bottom, 30)
+      }
 
       Group {
         if lazy {

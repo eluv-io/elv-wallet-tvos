@@ -68,7 +68,9 @@ extension NavDestination {
       ScrollView {
         SectionGridView(
           property: params.property, pageId: params.pageId,
-          section: params.section, margin: 80, showBackground: false, topPadding: 40
+          section: params.section, margin: 80, showBackground: false, topPadding: 40,
+          // Even when the section hides them on the page.
+          showFilterTabs: true
         )
       }
       .scrollClipDisabled()
