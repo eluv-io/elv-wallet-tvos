@@ -94,7 +94,11 @@ struct SectionGridView: View {
       title: title, items: shownItems,
       titleAlignment: titleAlignment, gridAlignment: gridAlignment,
       cardTheme: cardTheme, showItemTitles: showItemTitles,
-      forceDisplay: forceDisplay, useScale: useScale,
+      // The section's aspect ratio applies to every card, like in a carousel. Without one, each
+      // card keeps its own.
+      forceDisplay: forceDisplay ?? AspectRatio(section.display?.aspect_ratio),
+      cardSize: CardSize(section.display?.card_size),
+      useScale: useScale,
       margin: margin, topPadding: topPadding,
       backgroundUrl: showBackground ? inlineBackgroundUrl : nil,
       gridSpacing: gridSpacing, fixedColumnCount: fixedColumnCount, lazy: lazy,
@@ -173,6 +177,7 @@ struct MediaGridView: View {
   var cardTheme: CardTheme? = nil
   var showItemTitles = true
   var forceDisplay: AspectRatio? = nil
+  var cardSize: CardSize = .medium
   var useScale = false
   var margin: CGFloat = 80
   var topPadding: CGFloat = 10
@@ -255,12 +260,15 @@ struct MediaGridView: View {
     Array(repeating: GridItem(.fixed(itemMaxWidth), spacing: gridSpacing), count: columnCount)
   }
 
-  private func card(_ item: MediaPropertySectionMediaItemViewModel) -> some View {
+  private func card(
+    _ item: MediaPropertySectionMediaItemViewModel, forceDisplay: AspectRatio?, scale: CGFloat
+  ) -> some View {
     SectionItemView(
       sectionId: sectionId,
       pageId: pageId,
       property: property,
-      forceDisplay: aspectRatio,
+      forceDisplay: forceDisplay,
+      cardSize: cardSize,
       titleAlignment: titleAlignment,
       cardTheme: cardTheme,
       showItemTitle: showItemTitles,
@@ -269,6 +277,73 @@ struct MediaGridView: View {
       scaleFactor: scale
     )
     .padding(.bottom, 40)
+  }
+
+  /// A fixed column count (search): fixed-width columns, cards grown to fill them.
+  private var fixedColumns: some View {
+    LazyVGrid(columns: columns, alignment: .center, spacing: gridSpacing) {
+      ForEach(items, id: \.self) { card($0, forceDisplay: aspectRatio, scale: scale) }
+    }
+    .frame(width: width > 0 ? contentWidth : nil)
+  }
+
+  // MARK: Web's grid, for grids without a fixed column count
+
+  /// The grid is only padded on the leading side unless it's centered, so rows add a trailing
+  /// margin of their own, to keep cards off the right edge by at least as much.
+  private var rowTrailingMargin: CGFloat {
+    gridAlignment == .center ? 0 : margin
+  }
+
+  /// Web's column count. A 1920pt screen lays out like web does in a 1600px window, which gives
+  /// medium landscape cards 4 columns.
+  private var webColumns: Int {
+    webGridColumns(
+      cardSize: cardSize, forcedAspectRatio: forceDisplay,
+      windowWidth: UIScreen.main.bounds.width * 5 / 6)
+  }
+
+  private var rowWidth: CGFloat { width - rowTrailingMargin }
+
+  /// Every card is as tall as a slot as wide as one of web's columns, shaped by the section's
+  /// aspect ratio, or 16:9 when the section mixes them. The columns share the row's width evenly;
+  /// web caps a card at 1000px, 1200pt here.
+  private var cardHeight: CGFloat {
+    let columns = CGFloat(webColumns)
+    let columnWidth = min(1200, (rowWidth - (columns - 1) * gridSpacing) / columns)
+    return (columnWidth / (forceDisplay ?? .landscape).value).rounded(.down)
+  }
+
+  private func cardAspectRatio(_ item: MediaPropertySectionMediaItemViewModel) -> AspectRatio {
+    forceDisplay ?? item.thumb_aspect_ratio
+  }
+
+  private func cardScale(_ item: MediaPropertySectionMediaItemViewModel) -> CGFloat {
+    cardHeight / MediaCard.baseHeight(cardSize: cardSize, aspectRatio: cardAspectRatio(item))
+  }
+
+  /// Unlike web, which centers narrower cards in their column, each row takes as many cards as fit
+  /// at their own width. A grid of one aspect ratio comes out in web's columns, and square or
+  /// portrait cards in a mixed grid share rows with more cards.
+  private var rows: [Range<Int>] {
+    guard width > 0 else { return [] }
+    let height = cardHeight
+    return packGridRows(
+      widths: items.map { height * cardAspectRatio($0).value },
+      rowWidth: rowWidth, spacing: gridSpacing)
+  }
+
+  private func flowRow(_ range: Range<Int>) -> some View {
+    let height = cardHeight
+    return HStack(alignment: .top, spacing: gridSpacing) {
+      ForEach(items[range], id: \.self) { item in
+        card(item, forceDisplay: forceDisplay, scale: cardScale(item))
+          // A card takes all the width it's offered and centers itself in it
+          .frame(width: height * cardAspectRatio(item).value)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: Alignment(horizontal: gridAlignment, vertical: .top))
+    .padding(.trailing, rowTrailingMargin)
   }
 
   var body: some View {
@@ -287,26 +362,20 @@ struct MediaGridView: View {
         belowTitle.padding(.bottom, 30)
       }
 
-      Group {
+      if fixedColumnCount == nil {
         if lazy {
-          LazyVGrid(columns: columns, alignment: .center, spacing: gridSpacing) {
-            ForEach(items, id: \.self) { card($0) }
+          LazyVStack(alignment: .leading, spacing: gridSpacing) {
+            ForEach(rows, id: \.self) { flowRow($0) }
           }
         } else {
-          // Same layout as the LazyVGrid: fixed-width columns, cards centered in them,
-          // a short last row starting at the left.
+          // The focus engine can only move to cards that exist, see lazy
           VStack(alignment: .leading, spacing: gridSpacing) {
-            ForEach(Array(stride(from: 0, to: items.count, by: columnCount)), id: \.self) { start in
-              HStack(spacing: gridSpacing) {
-                ForEach(items[start..<min(start + columnCount, items.count)], id: \.self) {
-                  card($0).frame(width: itemMaxWidth)
-                }
-              }
-            }
+            ForEach(rows, id: \.self) { flowRow($0) }
           }
         }
+      } else {
+        fixedColumns
       }
-      .frame(width: width > 0 ? contentWidth : nil)
     }
     .frame(
       maxWidth: .infinity,
@@ -339,4 +408,44 @@ struct MediaGridView: View {
     )
     .padding(gridAlignment == .center ? .horizontal : .leading, margin)
   }
+}
+
+/// Web's column count for a grid (GridContentColumns in elv-media-wallet): the window's width
+/// divided by the card size's target width, rounded. Square and portrait cards target 2/3 of that
+/// width.
+func webGridColumns(cardSize: CardSize, forcedAspectRatio: AspectRatio?, windowWidth: CGFloat) -> Int {
+  if windowWidth < 500 { return 1 }
+  // --property-section-card-width-* in web's variables.css
+  let sizeWidth: CGFloat =
+    switch cardSize {
+    case .extraSmall: 250
+    case .small: 300
+    case .medium: 400
+    case .large: 500
+    case .extraLarge: 550
+    }
+  var targetWidth = min(0.75 * windowWidth, sizeWidth)
+  if forcedAspectRatio == .square || forcedAspectRatio == .portrait {
+    targetWidth = targetWidth * 2 / 3
+  }
+  return max(1, Int((windowWidth / targetWidth).rounded()))
+}
+
+/// Splits cards of `widths` into rows, in order, each taking as many as fit in `rowWidth` with
+/// `spacing` between them. A card wider than the row gets a row of its own.
+func packGridRows(widths: [CGFloat], rowWidth: CGFloat, spacing: CGFloat) -> [Range<Int>] {
+  var rows: [Range<Int>] = []
+  var rowStart = 0
+  var usedWidth: CGFloat = 0
+  for (index, width) in widths.enumerated() {
+    if index > rowStart && usedWidth + spacing + width > rowWidth {
+      rows.append(rowStart..<index)
+      rowStart = index
+      usedWidth = width
+    } else {
+      usedWidth += index > rowStart ? spacing + width : width
+    }
+  }
+  if rowStart < widths.count { rows.append(rowStart..<widths.count) }
+  return rows
 }
