@@ -12,7 +12,7 @@ public extension Color {
   }
 
   /// Parses a "#RRGGBB" or "#RRGGBBAA" hex string, as sent by the server.
-  init?(hexString: String?) {
+  public init?(hexString: String?) {
     var hex = hexString?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     if hex.hasPrefix("#") { hex.removeFirst() }
     guard let value = UInt64(hex, radix: 16) else { return nil }

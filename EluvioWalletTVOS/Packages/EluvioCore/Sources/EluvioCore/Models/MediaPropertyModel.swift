@@ -214,6 +214,8 @@ public final class MediaPropertyPage: Permissionable, Encodable, Equatable {
   public var sections: [String]?
   // Points to a theme in the Property's `styling.card_themes`.
   public var card_theme_id: String?
+  /// Hex color drawn behind the whole page.
+  public var background_color: String?
 
   /// Section IDs from layout — this is where the server stores the page's section references.
   public var sectionIds: [String] {

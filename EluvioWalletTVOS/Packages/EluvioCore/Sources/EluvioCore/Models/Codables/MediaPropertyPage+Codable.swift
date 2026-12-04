@@ -3,8 +3,8 @@ import SwiftyJSON
 
 extension MediaPropertyPage: Decodable {
   public enum CodingKeys: String, CodingKey {
-    case id, label, layout, permissions, slug, sections, card_theme_id, resolvedPermissions,
-      resolvedPagePermissions
+    case id, label, layout, permissions, slug, sections, card_theme_id, background_color,
+      resolvedPermissions, resolvedPagePermissions
   }
 
   public convenience init(from decoder: Decoder) throws {
@@ -16,6 +16,7 @@ extension MediaPropertyPage: Decodable {
     label = try container.decodeIfPresent(String.self, forKey: .label)
     sections = try container.decodeIfPresent([String].self, forKey: .sections)
     card_theme_id = try container.decodeIfPresent(String.self, forKey: .card_theme_id)
+    background_color = try container.decodeIfPresent(String.self, forKey: .background_color)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -27,5 +28,6 @@ extension MediaPropertyPage: Decodable {
     try container.encodeIfPresent(slug, forKey: .slug)
     try container.encodeIfPresent(sections, forKey: .sections)
     try container.encodeIfPresent(card_theme_id, forKey: .card_theme_id)
+    try container.encodeIfPresent(background_color, forKey: .background_color)
   }
 }

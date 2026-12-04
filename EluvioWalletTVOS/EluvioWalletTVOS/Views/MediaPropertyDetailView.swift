@@ -136,6 +136,10 @@ struct MediaPropertyDetailView: View {
             .id(backgroundImage)
         }
 
+        if playerItem != nil || !backgroundImage.isEmpty {
+          heroBackgroundGradient
+        }
+
         VStack(spacing: 0) {
           if let pv = property, let page = activePage {
             PropertyDetailForResolvedPage(
@@ -186,6 +190,11 @@ struct MediaPropertyDetailView: View {
       }
     }
     .scrollClipDisabled()
+    .background {
+      if let color = Color(hexString: activePage?.background_color) {
+        color.edgesIgnoringSafeArea(.all)
+      }
+    }
     .edgesIgnoringSafeArea(.all)
     .accessibilityIdentifier("property_detail_\(propertyId)")
     .onChange(of: selectedLinkId) { _, newId in
@@ -201,6 +210,24 @@ struct MediaPropertyDetailView: View {
     .background(
       Color.black.edgesIgnoringSafeArea(.all)
     )
+  }
+
+  /// Matches web's `.page-background__gradient`: a 40% black tint over the background art,
+  /// fading into the page's background color over the bottom 20%.
+  private var heroBackgroundGradient: some View {
+    let pageBackground = Color(hexString: activePage?.background_color) ?? .black
+    return LinearGradient(
+      stops: [
+        .init(color: .black.opacity(0.4), location: 0.0),
+        .init(color: .black.opacity(0.4), location: 0.8),
+        .init(color: pageBackground, location: 1.0),
+      ],
+      startPoint: .top,
+      endPoint: .bottom
+    )
+    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
+    .edgesIgnoringSafeArea([.top, .leading, .trailing])
+    .allowsHitTesting(false)
   }
 
   @ViewBuilder
