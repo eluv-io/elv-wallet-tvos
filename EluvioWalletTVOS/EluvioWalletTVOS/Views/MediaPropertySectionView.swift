@@ -123,6 +123,7 @@ struct MediaPropertyRegularSectionView: View {
   @FocusState private var currentFocusItem: MediaPropertySectionMediaItemViewModel?
   @State private var lastFocusItem: MediaPropertySectionMediaItemViewModel?
   @State private var cardRowHeight: CGFloat = 0
+  @State private var cardRowWidth: CGFloat = 0
   /// Nil until a tab is picked, which means the first tab ("All", when there is one).
   @State private var selectedFilterValue: String?
   @State private var filterTabsFocused = false
@@ -213,28 +214,6 @@ struct MediaPropertyRegularSectionView: View {
                 .font(.rowSubtitle)
                 .frame(height: max(cardRowHeight, 200), alignment: .leading)
                 .padding(.leading, 10)
-            } else if alignment == .center && shownItems.count < 5 {
-              HStack(alignment: .top, spacing: 30) {
-                ForEach(shownItems) { item in
-                  SectionItemView(
-                    sectionId: section.id,
-                    pageId: pageId,
-                    property: property,
-                    forceAspectRatio: forceAspectRatio,
-                    cardSize: cardSize,
-                    titleAlignment: titleAlignment,
-                    cardTheme: cardTheme,
-                    showItemTitle: showItemTitles,
-                    viewItem: item
-                  )
-                  .focused($currentFocusItem, equals: item)
-                }
-              }
-              .padding([.top, .bottom], 24)
-              .padding(.leading, 10)
-              .padding(.trailing, 0)
-              .edgesIgnoringSafeArea([.leading, .trailing])
-              .focusSection()
             } else {
               ScrollView(.horizontal) {
                 // Lazy, so only the cards near the screen get built. Some pages can have
@@ -268,7 +247,13 @@ struct MediaPropertyRegularSectionView: View {
                 // Room past the last card, so scrolling to it leaves a page margin on its right,
                 // like the first card has on its left - and its focus scale isn't clipped.
                 .padding(.trailing, margin)
+                // Like web: cards that fit on screen follow the section's justification, and a
+                // row that doesn't fit scrolls from the left.
+                .frame(minWidth: cardRowWidth, alignment: alignment)
                 .focusSection()
+              }
+              .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                cardRowWidth = $0
               }
               // The scroll view clips, so a focused first card would lose the
               // sliver it grows past its resting edge. Give the row that much

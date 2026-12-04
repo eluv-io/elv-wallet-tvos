@@ -267,9 +267,15 @@ public final class MediaPropertySection: Identifiable, Hashable, Permissionable,
     display?.text_justification ?? ""
   }
 
+  /// Same as web: a set display_limit replaces the default threshold, and only carousels and
+  /// grids ever show View All.
   public var showViewAll: Bool {
-    let content = content ?? []
-    return content.count > 5 || (content.count > displayLimit && displayLimit > 0)
+    let count = content?.count ?? 0
+    switch display?.display_format {
+    case "carousel": return count > (displayLimit > 0 ? displayLimit : 5)
+    case "grid": return count > (displayLimit > 0 ? displayLimit : 1000)
+    default: return false
+    }
   }
 
   public static func == (lhs: MediaPropertySection, rhs: MediaPropertySection) -> Bool {
