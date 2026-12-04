@@ -324,10 +324,13 @@ struct MediaGridView: View {
     .background(
       Group {
         if let url = backgroundUrl {
-          ScaledWebImage(url: url, height: UIScreen.main)
-            .resizable()
-            .aspectRatio(contentMode: .fill)
-            .frame(maxWidth: .infinity)
+          // Pinned to the left edge: a wider image is cropped on the right only.
+          Color.clear
+            .overlay(alignment: .topLeading) {
+              ScaledWebImage(url: url, height: UIScreen.main)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+            }
             .clipped()
             .zIndex(-10)
         }

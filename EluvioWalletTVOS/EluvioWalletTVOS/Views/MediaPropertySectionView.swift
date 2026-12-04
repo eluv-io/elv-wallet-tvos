@@ -301,10 +301,13 @@ struct MediaPropertyRegularSectionView: View {
       if lookForBackground {
         Group {
           if let url = inlineBackgroundUrl {
-            ScaledWebImage(url: url, height: UIScreen.main)
-              .resizable()
-              .aspectRatio(contentMode: .fill)
-              .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Pinned to the left edge: a wider image is cropped on the right only.
+            Color.clear
+              .overlay(alignment: .topLeading) {
+                ScaledWebImage(url: url, height: UIScreen.main)
+                  .resizable()
+                  .aspectRatio(contentMode: .fill)
+              }
               .clipped()
               .zIndex(-10)
           }
@@ -751,10 +754,13 @@ struct MediaPropertySectionView: View {
     .background(
       Group {
         if let url = inlineBackgroundUrl {
-          ScaledWebImage(url: url, height: UIScreen.main)
-            .resizable()
-            .aspectRatio(contentMode: .fill)
-            .frame(maxWidth: .infinity)
+          // Pinned to the left edge: a wider image is cropped on the right only.
+          Color.clear
+            .overlay(alignment: .topLeading) {
+              ScaledWebImage(url: url, height: UIScreen.main)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+            }
             .clipped()
             .zIndex(-10)
         }
