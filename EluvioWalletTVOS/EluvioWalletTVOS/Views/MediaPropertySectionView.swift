@@ -678,8 +678,6 @@ struct MediaPropertySectionView: View {
               )
             }
           }
-          // Space before the next section, to match Android
-          .padding(.bottom, 50)
           .edgesIgnoringSafeArea([.leading, .trailing])
         } else if isBanner {
           MediaPropertySectionBannerView(
