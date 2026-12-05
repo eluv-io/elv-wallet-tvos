@@ -75,8 +75,7 @@ struct SearchView: View {
             if sections.count == 1 {
               SectionGridView(
                 property: propertyVM, pageId: "main", section: sections.first!,
-                margin: 0, useScale: true, showBackground: false, gridSpacing: 46,
-                fixedColumnCount: 4
+                margin: 0, showBackground: false
               )
               // Same inset as the filter rows, so the grid lines up under "Filters"
               .padding(.leading)
@@ -85,8 +84,7 @@ struct SearchView: View {
               ForEach(sections, id: \.self) { section in
                 VStack {
                   MediaPropertySectionView(
-                    property: propertyVM, pageId: "main", section: section, margin: 0,
-                    useScale: true)
+                    property: propertyVM, pageId: "main", section: section, margin: 0)
                 }
                 .focusSection()
               }

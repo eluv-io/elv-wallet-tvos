@@ -15,7 +15,6 @@ struct SectionGridView: View {
   var section: MediaPropertySection
   var pageCardThemeId: String? = nil
   var margin: CGFloat = 80
-  var useScale = false
 
   @State var items: [MediaPropertySectionMediaItemViewModel] = []
 
@@ -23,7 +22,6 @@ struct SectionGridView: View {
   var showBackground = true
   var topPadding: CGFloat = 10
   var gridSpacing: CGFloat = 34
-  var fixedColumnCount: Int? = nil
   /// See MediaGridView.lazy
   var lazy = true
   /// Show the section's filter tabs above the grid, when it has any.
@@ -98,10 +96,9 @@ struct SectionGridView: View {
       // card keeps its own.
       forceDisplay: forceDisplay ?? AspectRatio(section.display?.aspect_ratio),
       cardSize: CardSize(section.display?.card_size),
-      useScale: useScale,
       margin: margin, topPadding: topPadding,
       backgroundUrl: showBackground ? inlineBackgroundUrl : nil,
-      gridSpacing: gridSpacing, fixedColumnCount: fixedColumnCount, lazy: lazy,
+      gridSpacing: gridSpacing, lazy: lazy,
       belowTitle: filterTabs.map { tabs in
         AnyView(
           VStack(alignment: .leading, spacing: 20) {
@@ -178,14 +175,10 @@ struct MediaGridView: View {
   var showItemTitles = true
   var forceDisplay: AspectRatio? = nil
   var cardSize: CardSize = .medium
-  var useScale = false
   var margin: CGFloat = 80
   var topPadding: CGFloat = 10
   var backgroundUrl: String? = nil
   var gridSpacing: CGFloat = 34
-  /// Overrides the width-based column count and sizes the cards to fill the width;
-  /// still capped at the item count
-  var fixedColumnCount: Int? = nil
   /// Build cards only as they near the screen. Turn off for a grid that sits on a scrolling
   /// page below other rows: the focus engine can only move to cards that exist, so if the
   /// grid's first row is just off screen, Down from the row above has nowhere to go.
@@ -193,76 +186,9 @@ struct MediaGridView: View {
   /// Shown between the title and the grid, like a section's filter tabs.
   var belowTitle: AnyView? = nil
 
-  var aspectRatio: AspectRatio {
-    forceDisplay ?? items.first?.thumb_aspect_ratio ?? .square
-  }
-
-  var scale: CGFloat {
-    // A fixed column count grows the cards to fill their columns
-    if fixedColumnCount != nil, width > 0 {
-      let naturalWidth =
-        MediaCard.baseHeight(cardSize: .medium, aspectRatio: aspectRatio) * aspectRatio.value
-      return itemMaxWidth / naturalWidth
-    }
-
-    if !useScale {
-      return 1.0
-    }
-
-    if aspectRatio == .square {
-      return 0.8
-    } else {
-      return 0.7
-    }
-  }
-
   @State var width: CGFloat = 0
 
-  private var itemMaxWidth: CGFloat {
-    if let fixedColumnCount, width > 0 {
-      let gaps = CGFloat(fixedColumnCount - 1) * gridSpacing
-      return ((width - gaps) / CGFloat(fixedColumnCount)).rounded(.down)
-    }
-    if !useScale {
-      switch aspectRatio {
-      case .square: return 245
-      case .portrait: return 320
-      default: return 420
-      }
-    }
-    switch aspectRatio {
-    case .square: return 240
-    case .portrait: return 260
-    default: return 280
-    }
-  }
-
-  // Columns that fit the measured width, capped at the item count so the grid
-  // shrink-wraps its content. The parent VStack then aligns the block per
-  // gridAlignment (leading reproduces the original full-width layout).
-  private var columnCount: Int {
-    guard width > 0 else { return 1 }
-    let fit =
-      fixedColumnCount ?? max(1, Int((width + gridSpacing) / (itemMaxWidth + gridSpacing)))
-    return min(fit, max(1, items.count))
-  }
-
-  // Width of the column block; centering it in the parent splits the leftover
-  // space equally on leading and trailing.
-  private var contentWidth: CGFloat {
-    CGFloat(columnCount) * itemMaxWidth + CGFloat(columnCount - 1) * gridSpacing
-  }
-
-  // Fixed widths so the rendered layout matches contentWidth exactly
-  // (adaptive packs at the minimum and would disagree).
-  // Using .adaptive won't allow us to center/right align the grid content
-  private var columns: [GridItem] {
-    Array(repeating: GridItem(.fixed(itemMaxWidth), spacing: gridSpacing), count: columnCount)
-  }
-
-  private func card(
-    _ item: MediaPropertySectionMediaItemViewModel, forceDisplay: AspectRatio?, scale: CGFloat
-  ) -> some View {
+  private func card(_ item: MediaPropertySectionMediaItemViewModel, scale: CGFloat) -> some View {
     SectionItemView(
       sectionId: sectionId,
       pageId: pageId,
@@ -279,15 +205,7 @@ struct MediaGridView: View {
     .padding(.bottom, 40)
   }
 
-  /// A fixed column count (search): fixed-width columns, cards grown to fill them.
-  private var fixedColumns: some View {
-    LazyVGrid(columns: columns, alignment: .center, spacing: gridSpacing) {
-      ForEach(items, id: \.self) { card($0, forceDisplay: aspectRatio, scale: scale) }
-    }
-    .frame(width: width > 0 ? contentWidth : nil)
-  }
-
-  // MARK: Web's grid, for grids without a fixed column count
+  // MARK: Web's grid
 
   /// The grid is only padded on the leading side unless it's centered, so rows add a trailing
   /// margin of their own, to keep cards off the right edge by at least as much.
@@ -337,7 +255,7 @@ struct MediaGridView: View {
     let height = cardHeight
     return HStack(alignment: .top, spacing: gridSpacing) {
       ForEach(items[range], id: \.self) { item in
-        card(item, forceDisplay: forceDisplay, scale: cardScale(item))
+        card(item, scale: cardScale(item))
           // A card takes all the width it's offered and centers itself in it
           .frame(width: height * cardAspectRatio(item).value)
       }
@@ -362,19 +280,15 @@ struct MediaGridView: View {
         belowTitle.padding(.bottom, 30)
       }
 
-      if fixedColumnCount == nil {
-        if lazy {
-          LazyVStack(alignment: .leading, spacing: gridSpacing) {
-            ForEach(rows, id: \.self) { flowRow($0) }
-          }
-        } else {
-          // The focus engine can only move to cards that exist, see lazy
-          VStack(alignment: .leading, spacing: gridSpacing) {
-            ForEach(rows, id: \.self) { flowRow($0) }
-          }
+      if lazy {
+        LazyVStack(alignment: .leading, spacing: gridSpacing) {
+          ForEach(rows, id: \.self) { flowRow($0) }
         }
       } else {
-        fixedColumns
+        // The focus engine can only move to cards that exist, see lazy
+        VStack(alignment: .leading, spacing: gridSpacing) {
+          ForEach(rows, id: \.self) { flowRow($0) }
+        }
       }
     }
     .frame(
@@ -382,8 +296,7 @@ struct MediaGridView: View {
       maxHeight: .infinity,
       alignment: Alignment(horizontal: gridAlignment, vertical: .center)
     )
-    // Measures the available width so the grid can shrink to its content width
-    // and be centered by the parent VStack (see columnCount / contentWidth).
+    // Measures the available width, which the rows are packed into
     .background(
       GeometryReader { proxy in
         Color.clear

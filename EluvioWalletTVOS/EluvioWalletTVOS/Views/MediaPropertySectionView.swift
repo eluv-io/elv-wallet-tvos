@@ -64,7 +64,6 @@ struct MediaPropertySectionGridView: View {
   var margin: CGFloat = 80
   @State var logoUrl: String? = nil
   @State private var refreshId = ""
-  var useScale = false
 
   var logoText: String {
     return section.display?.logo_text ?? ""
@@ -89,7 +88,7 @@ struct MediaPropertySectionGridView: View {
       SectionGridView(
         property: property, pageId: pageId, section: section,
         pageCardThemeId: pageCardThemeId, margin: margin,
-        useScale: useScale, showBackground: false, lazy: false,
+        showBackground: false, lazy: false,
         showFilterTabs: section.filterTabs?.showOnPage == true)
     }
     .clipped()
@@ -728,8 +727,7 @@ struct MediaPropertySectionView: View {
         } else if isGrid {
           MediaPropertySectionGridView(
             property: property, pageId: pageId, section: section,
-            pageCardThemeId: pageCardThemeId, margin: margin,
-            useScale: useScale)
+            pageCardThemeId: pageCardThemeId, margin: margin)
         } else {
           MediaPropertyRegularSectionView(
             property: property,
