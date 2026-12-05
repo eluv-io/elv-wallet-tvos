@@ -82,12 +82,13 @@ struct MediaPropertySectionGridView: View {
           Text(logoText)
             .font(.sectionLogoText)
         }
-        .padding(.leading, margin)
+        .padding(.leading, margin + 10)
       }
 
+      // Inset like a carousel's title and cards, see MediaPropertyRegularSectionView
       SectionGridView(
         property: property, pageId: pageId, section: section,
-        pageCardThemeId: pageCardThemeId, margin: margin,
+        pageCardThemeId: pageCardThemeId, margin: margin + 10,
         showBackground: false, lazy: false,
         showFilterTabs: section.filterTabs?.showOnPage == true)
     }
@@ -836,7 +837,8 @@ struct MediaPropertyHeader: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding([.leading, .trailing], margin + 15)  // FIXME: there's a padding in the other sections for some reason
+    // Inset like a carousel's title and cards, see MediaPropertyRegularSectionView
+    .padding([.leading, .trailing], margin + 10)
     .padding([.bottom], hasOnlyImage ? 10 : 20)
     .padding([.top], hasOnlyImage ? 10 : 95)
   }
@@ -871,7 +873,7 @@ struct MediaPropertyHeroActions: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding([.leading, .trailing], margin + 15)
+    .padding([.leading, .trailing], margin + 10)
     .padding(.bottom, 40)
     .focusSection()
     .task {
