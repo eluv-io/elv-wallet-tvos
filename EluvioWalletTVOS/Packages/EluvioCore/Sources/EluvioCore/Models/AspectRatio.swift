@@ -23,15 +23,21 @@ public enum AspectRatio: String, Codable {
 
 /// Picks the best thumbnail and its aspect ratio, mirroring Android's
 /// `DisplaySettings.thumbnailUrlAndRatio`: with no forced ratio, the first
-/// available image wins (square, landscape, portrait). When a ratio is forced,
+/// available image wins (square, landscape, portrait), except that like web
+/// (MediaItemImageUrl in elv-media-wallet), a video prefers landscape over
+/// square. When a ratio is forced,
 /// the matching image is preferred, but the forced ratio is kept even if only
 /// a mismatched image exists.
 public func resolveThumbnail(
-  square: String, portrait: String, landscape: String, forced: AspectRatio?
+  square: String, portrait: String, landscape: String, forced: AspectRatio?,
+  isVideo: Bool = false
 ) -> (thumbnail: String, ratio: AspectRatio) {
   var thumbnail = ""
   var ratio = AspectRatio.square
-  if !square.isEmpty {
+  if isVideo && !landscape.isEmpty {
+    thumbnail = landscape
+    ratio = .landscape
+  } else if !square.isEmpty {
     thumbnail = square
     ratio = .square
   } else if !landscape.isEmpty {
@@ -67,6 +73,7 @@ public extension MediaPropertySectionItem {
       portrait: display?.thumbnail_image_portrait?.url ?? media?.thumbnail_image_portrait?.url ?? "",
       landscape: display?.thumbnail_image_landscape?.url
         ?? media?.thumbnail_image_landscape?.url ?? "",
-      forced: sectionRatio ?? AspectRatio(display?.aspect_ratio))
+      forced: sectionRatio ?? AspectRatio(display?.aspect_ratio),
+      isVideo: media?.media_type == "Video")
   }
 }

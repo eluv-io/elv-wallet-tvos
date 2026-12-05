@@ -105,7 +105,7 @@ struct MediaPropertySectionMediaItemViewModel: Decodable, Identifiable, Hashable
 
     let (thumbnail, thumb_aspect_ratio) = resolveThumbnail(
       square: thumbnailSquare, portrait: thumbnailPortrait, landscape: thumbnailLand,
-      forced: nil)
+      forced: nil, isVideo: media.media_type == "Video")
 
     let headerString = ""
 
@@ -195,7 +195,7 @@ struct MediaPropertySectionMediaItemViewModel: Decodable, Identifiable, Hashable
       square: thumbnailSquareLink?.url ?? "",
       portrait: thumbnailPortraitLink?.url ?? "",
       landscape: thumbnailLandLink?.url ?? "",
-      forced: forcedAspectRatio)
+      forced: forcedAspectRatio, isVideo: item.media?.media_type == "Video")
 
     var headerString = ""
     if let headers = item.media?.headers {
