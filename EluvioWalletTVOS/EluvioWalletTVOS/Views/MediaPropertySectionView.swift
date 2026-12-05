@@ -567,6 +567,10 @@ struct MediaPropertySectionView: View {
     heroItem?["display"]["description"].stringValue ?? ""
   }
 
+  var heroDescriptionRichText: String {
+    heroItem?["display"]["description_rich_text"].stringValue ?? ""
+  }
+
   var heroActions: [HeroAction] {
     heroItem?["actions"].array?
       .compactMap { HeroAction.create(from: $0) }
@@ -659,6 +663,7 @@ struct MediaPropertySectionView: View {
             MediaPropertyHeader(
               logo: heroLogoUrl, title: heroTitle,
               description: heroDescription,
+              descriptionRichText: heroDescriptionRichText,
               position: heroPosition,
               margin: margin
             )
@@ -764,6 +769,8 @@ struct MediaPropertyHeader: View {
   var logo: String = ""
   var title: String = ""
   var description: String = ""
+  /// HTML. Takes the place of description where it has any text, like on web.
+  var descriptionRichText: String = ""
   var position: SectionPosition = .Left
   var margin: CGFloat = 80
   var horizontalAlignment: HorizontalAlignment {
@@ -790,8 +797,16 @@ struct MediaPropertyHeader: View {
     return .leading
   }
 
+  /// Either description can be missing, empty, or (rich text) only empty paragraphs.
+  private var shownDescription: AttributedString? {
+    let richText = descriptionRichText.boldItalicFromHTML()
+    if !String(richText.characters).isEmpty { return richText }
+    let plain = description.trimmingCharacters(in: .whitespacesAndNewlines)
+    return plain.isEmpty ? nil : AttributedString(plain)
+  }
+
   var hasOnlyImage: Bool {
-    return !logo.isEmpty && title.isEmpty && description.isEmpty
+    return !logo.isEmpty && title.isEmpty && shownDescription == nil
   }
 
   var body: some View {
@@ -812,8 +827,8 @@ struct MediaPropertyHeader: View {
           .padding(.top, 60)
       }
 
-      if !description.isEmpty {
-        Text(description)
+      if let shownDescription {
+        Text(shownDescription)
           .foregroundColor(Color.white)
           .font(.propertyDescription)
           .frame(width: 900, alignment: alignment)
