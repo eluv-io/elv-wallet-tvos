@@ -552,11 +552,11 @@ struct MediaCard: View {
   }
 
   private func sizes() -> (width: CGFloat, height: CGFloat, cornerRadius: CGFloat) {
-    let isPortrait = aspectRatio == .portrait
     let height = Self.baseHeight(cardSize: cardSize, aspectRatio: aspectRatio) * sizeFactor
 
+    // Without a theme, the web's default theme applies, which is subtle.
     let cornerRadius: CGFloat =
-      (cardTheme?.borderRadius.cornerRadius ?? (isPortrait ? 3 : 16)) * sizeFactor
+      (cardTheme?.borderRadius ?? .subtle).cornerRadius * sizeFactor
     return (
       width: height * aspectRatio.value,
       height: height,

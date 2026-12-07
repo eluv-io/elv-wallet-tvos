@@ -9,13 +9,14 @@ import Foundation
 import SwiftUI
 
 public extension CardBorderRadius {
-  /// Corner radius in points. The server's values are Android dp, which are
-  /// half a 1080p pixel, so they double to match this app's card dimensions.
+  /// Corner radius in points: the web's (5px subtle, 20px curved, in its
+  /// CardThemeProperties), scaled the way a 1920pt TV lays out like a 1600px
+  /// web window.
   var cornerRadius: CGFloat {
     switch self {
     case .none: 0
-    case .subtle: 10
-    case .curved: 40
+    case .subtle: 6
+    case .curved: 24
     }
   }
 }
