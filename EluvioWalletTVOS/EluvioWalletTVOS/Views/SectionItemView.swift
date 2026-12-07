@@ -53,6 +53,24 @@ func handleSectionItemTap(
       }
     }
 
+    // A media collection holding a single list opens that list, as if it had been clicked
+    if let collection = rawMediaItem, let listIds = collection.media_lists, listIds.count == 1 {
+      await MediaItemStore.shared.fetchMediaItems(
+        propertyId: property.id,
+        ids: listIds,
+        parentPermissions: collection.resolvedPermissions,
+        permissionStates: property.permission_auth_state ?? [:])
+      if let list = MediaItemStore.shared.observeMediaItems(ids: listIds).first {
+        _ = router.path.popLast()
+        await handleSectionItemTap(
+          router: router, eluvio: eluvio,
+          property: property, pageId: pageId, sectionId: sectionId,
+          mediaListId: mediaListId,
+          viewItem: MediaPropertySectionMediaItemViewModel.create(media: list))
+        return
+      }
+    }
+
     if let mediaItem = viewItem.mediaItem {
       await handleMediaItemTap(
         mediaItem, viewModel: viewItem, router: router, eluvio: eluvio, property: property,
