@@ -152,6 +152,8 @@ struct MediaPropertyDetailView: View {
             }.id([pv.id, page.id])
           }
         }
+        // Room below the last section once it's scrolled into view (like Android's 80dp).
+        .padding(.bottom, 160)
         .prefersDefaultFocus(in: NamespaceProperty)
 
         // Sized to its content, which grows while the header links menu is open: focus can't
