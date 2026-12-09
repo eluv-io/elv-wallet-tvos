@@ -544,7 +544,7 @@ struct MediaCard: View {
     let isPortrait = aspectRatio == .portrait
     return switch cardSize {
     case .extraSmall: isPortrait ? 296 : 170
-    case .small: isPortrait ? 345 : 200
+    case .small: isPortrait ? 345 : 220
     case .medium: isPortrait ? 396 : 235
     case .large: isPortrait ? 480 : 280
     case .extraLarge: isPortrait ? 578 : 334
