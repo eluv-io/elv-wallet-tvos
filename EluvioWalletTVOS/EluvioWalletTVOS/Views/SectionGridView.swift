@@ -27,8 +27,10 @@ struct SectionGridView: View {
   /// Show the section's filter tabs above the grid, when it has any.
   var showFilterTabs = false
 
-  /// Nil until a tab is picked, which means the first tab ("All", when there is one).
-  @State private var selectedFilterValue: String?
+  /// Empty for "All", where the grid starts, even when there's no tab for it.
+  @State private var selectedFilterValue = ""
+  /// Bumped to move focus to the grid's first card.
+  @State private var focusFirstCard = 0
   @State var inlineBackgroundUrl: String? = nil
   var hasBackground: Bool {
     if let background = inlineBackgroundUrl {
@@ -72,16 +74,12 @@ struct SectionGridView: View {
     showFilterTabs ? section.filterTabs : nil
   }
 
-  private var filterValue: String {
-    selectedFilterValue ?? filterTabs?.options.first?.value ?? ""
-  }
-
   /// The items narrowed down by the selected filter tab, then capped, so a tab can find items
   /// past the cap.
   private var shownItems: [MediaPropertySectionMediaItemViewModel] {
     let filtered =
       filterTabs.map { tabs in
-        items.filter { tabs.matches($0.sectionItem?.media, value: filterValue) }
+        items.filter { tabs.matches($0.sectionItem?.media, value: selectedFilterValue) }
       } ?? items
     return Array(filtered.prefix(100))
   }
@@ -99,13 +97,15 @@ struct SectionGridView: View {
       margin: margin, topPadding: topPadding,
       backgroundUrl: showBackground ? inlineBackgroundUrl : nil,
       gridSpacing: gridSpacing, lazy: lazy,
+      focusFirstCard: focusFirstCard,
       belowTitle: filterTabs.map { tabs in
         AnyView(
           VStack(alignment: .leading, spacing: 20) {
             SectionFilterRow(
               tabs: tabs,
               corners: SectionFilterCorners(filterStyle: property.styling?.filter_style),
-              selectedValue: Binding(get: { filterValue }, set: { selectedFilterValue = $0 })
+              selectedValue: $selectedFilterValue,
+              focusItems: { focusFirstCard += 1 }
             )
             if shownItems.isEmpty {
               Text("Nothing to display").font(.rowSubtitle)
@@ -183,10 +183,13 @@ struct MediaGridView: View {
   /// page below other rows: the focus engine can only move to cards that exist, so if the
   /// grid's first row is just off screen, Down from the row above has nowhere to go.
   var lazy = true
+  /// Moves focus to the first card whenever it changes.
+  var focusFirstCard = 0
   /// Shown between the title and the grid, like a section's filter tabs.
   var belowTitle: AnyView? = nil
 
   @State var width: CGFloat = 0
+  @FocusState private var focusedCard: MediaPropertySectionMediaItemViewModel?
 
   private func card(_ item: MediaPropertySectionMediaItemViewModel, scale: CGFloat) -> some View {
     SectionItemView(
@@ -203,6 +206,7 @@ struct MediaGridView: View {
       scaleFactor: scale
     )
     .padding(.bottom, 40)
+    .focused($focusedCard, equals: item)
   }
 
   // MARK: Web's grid
@@ -300,6 +304,10 @@ struct MediaGridView: View {
       maxHeight: .infinity,
       alignment: Alignment(horizontal: gridAlignment, vertical: .center)
     )
+    .onChange(of: focusFirstCard) {
+      // After the new cards are drawn, so the first one is there to focus.
+      DispatchQueue.main.async { focusedCard = items.first }
+    }
     // Measures the available width, which the rows are packed into
     .background(
       GeometryReader { proxy in

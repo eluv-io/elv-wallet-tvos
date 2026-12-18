@@ -31,18 +31,38 @@ enum SectionFilterCorners {
   }
 }
 
-/// A section's filter tabs. A tab is selected as soon as it gains focus. Styles follow the web
-/// wallet's: box (outlined chips), text (plain labels) and image (the option's image).
+/// A section's filter tabs. Pressing a tab selects it. Pressing the selected tab goes back to all
+/// the items, and moves focus to the "All" tab, or to the first item when there's no such tab.
+/// Styles follow the web wallet's: box (outlined chips), text (plain labels) and image (the
+/// option's image, with its name below while it's focused or selected).
 struct SectionFilterRow: View {
   var tabs: SectionFilterTabs
   var corners: SectionFilterCorners
+  /// Empty for "All", even when there's no tab for it.
   @Binding var selectedValue: String
+  /// Focuses the first of the items the tabs filter.
+  var focusItems: () -> Void
   /// Whether focus can move onto the tabs. They stay focusable while one has focus.
   var canFocus = true
   /// Called with whether one of the tabs has focus.
   var onFocusChange: (Bool) -> Void = { _ in }
 
   @FocusState private var focusedValue: String?
+
+  private var hasAll: Bool { tabs.options.contains { $0.value.isEmpty } }
+
+  private func press(_ value: String) {
+    guard selectedValue == value else {
+      selectedValue = value
+      return
+    }
+    selectedValue = ""
+    if hasAll {
+      focusedValue = ""
+    } else {
+      focusItems()
+    }
+  }
 
   private var spacing: CGFloat {
     switch tabs.style {
@@ -62,8 +82,11 @@ struct SectionFilterRow: View {
             style: tabs.style,
             corners: corners,
             selected: selectedValue == option.value,
+            // With no "All" tab to show that nothing is filtered out, every tab looks selected
+            // instead.
+            looksSelected: selectedValue == option.value || (!hasAll && selectedValue.isEmpty),
             focused: focusedValue == option.value,
-            onSelect: { selectedValue = option.value }
+            onSelect: { press(option.value) }
           )
           .focused($focusedValue, equals: option.value)
           .disabled(!canFocus && focusedValue == nil)
@@ -73,11 +96,9 @@ struct SectionFilterRow: View {
     // Scroll views clip, which would cut off the focused tab's scale and glow.
     .scrollClipDisabled()
     .focusSection()
-    // Entering the row lands on the selected tab, rather than the closest one, which focusing
-    // would select.
+    // Entering the row lands on the selected tab, rather than the closest one.
     .defaultFocus($focusedValue, selectedValue, priority: .userInitiated)
     .onChange(of: focusedValue) { _, value in
-      if let value { selectedValue = value }
       onFocusChange(value != nil)
     }
   }
@@ -88,11 +109,12 @@ private struct SectionFilterTab: View {
   var style: SectionFilterTabs.Style
   var corners: SectionFilterCorners
   var selected: Bool
+  var looksSelected: Bool
   var focused: Bool
   var onSelect: () -> Void
 
   private var label: String { option.value.isEmpty ? "All" : option.value }
-  private var active: Bool { selected || focused }
+  private var active: Bool { looksSelected || focused }
 
   var body: some View {
     Button(action: onSelect) {
@@ -111,6 +133,12 @@ private struct SectionFilterTab: View {
     // toolbar buttons.
     .shadow(color: focused ? ToolbarIcon.glow : .clear, radius: 10)
     .animation(.easeOut(duration: 0.15), value: focused)
+    // An image tab's name goes in the space below it, over that space rather than in it, so a long
+    // name is cut off instead of widening the tab.
+    .padding(.bottom, style == .image ? 30 : 0)
+    .overlay(alignment: .bottom) {
+      if style == .image { imageLabel }
+    }
   }
 
   /// Copied from the web wallet's .attribute-filter__option--box (x1.5 for TV).
@@ -134,7 +162,7 @@ private struct SectionFilterTab: View {
     Text(label)
       .font(.system(size: 24))
       .lineLimit(1)
-      .foregroundStyle(focused ? Color.black : selected ? Color.white : Color(hex: 0x7B7B7B))
+      .foregroundStyle(focused ? Color.black : looksSelected ? Color.white : Color(hex: 0x7B7B7B))
       .padding(.horizontal, 15)
       .padding(.vertical, 8)
       .background(focused ? Color.white : Color.clear, in: RoundedRectangle(cornerRadius: 8))
@@ -148,6 +176,16 @@ private struct SectionFilterTab: View {
       .clipShape(RoundedRectangle(cornerRadius: 20))
       .opacity(active ? 1 : 0.5)
       .accessibilityLabel(label)
+  }
+
+  /// The image's name while it's focused or selected, a touch smaller than card titles. "All" has
+  /// none.
+  private var imageLabel: some View {
+    Text(option.value)
+      .font(.system(size: 18))
+      .lineLimit(1)
+      // Not on every tab when they all only look selected.
+      .opacity(selected || focused ? 1 : 0)
   }
 }
 

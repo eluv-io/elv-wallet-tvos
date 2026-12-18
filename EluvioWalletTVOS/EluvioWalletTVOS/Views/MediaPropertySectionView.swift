@@ -124,8 +124,8 @@ struct MediaPropertyRegularSectionView: View {
   @State private var lastFocusItem: MediaPropertySectionMediaItemViewModel?
   @State private var cardRowHeight: CGFloat = 0
   @State private var cardRowWidth: CGFloat = 0
-  /// Nil until a tab is picked, which means the first tab ("All", when there is one).
-  @State private var selectedFilterValue: String?
+  /// Empty for "All", where every section starts, even when there's no tab for it.
+  @State private var selectedFilterValue = ""
   @State private var filterTabsFocused = false
   var useScale = false
   var scaleFactor: CGFloat = 0.7
@@ -198,8 +198,9 @@ struct MediaPropertyRegularSectionView: View {
               SectionFilterRow(
                 tabs: filterTabs,
                 corners: SectionFilterCorners(filterStyle: property.styling?.filter_style),
-                selectedValue: Binding(
-                  get: { filterValue }, set: { selectedFilterValue = $0 }),
+                selectedValue: $selectedFilterValue,
+                // After the unfiltered cards are drawn, so the first one is there to focus.
+                focusItems: { DispatchQueue.main.async { currentFocusItem = shownItems.first } },
                 // Like View All: Down from the row above goes straight to the cards, so the
                 // tabs are only reachable with Up from them - unless a tab left no cards.
                 canFocus: currentFocusItem != nil || shownItems.isEmpty,
@@ -341,14 +342,10 @@ struct MediaPropertyRegularSectionView: View {
     section.filterTabs.flatMap { $0.showOnPage ? $0 : nil }
   }
 
-  private var filterValue: String {
-    selectedFilterValue ?? filterTabs?.options.first?.value ?? ""
-  }
-
   /// The section's cards, narrowed down by the selected filter tab.
   private var shownItems: [MediaPropertySectionMediaItemViewModel] {
     guard let filterTabs else { return items }
-    return items.filter { filterTabs.matches($0.sectionItem?.media, value: filterValue) }
+    return items.filter { filterTabs.matches($0.sectionItem?.media, value: selectedFilterValue) }
   }
 
   var titleIcon: String {
