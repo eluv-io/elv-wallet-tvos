@@ -291,7 +291,11 @@ struct MediaGridView: View {
         }
       }
     }
+    // minWidth 0: take the width offered, not the rows' width. The rows were packed into the last
+    // width measured, so letting them size the grid would keep it from ever shrinking (when a
+    // section's logo appears next to it), and widen the whole page.
     .frame(
+      minWidth: 0,
       maxWidth: .infinity,
       maxHeight: .infinity,
       alignment: Alignment(horizontal: gridAlignment, vertical: .center)
