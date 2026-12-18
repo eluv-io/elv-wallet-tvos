@@ -26,6 +26,8 @@ struct SectionGridView: View {
   var lazy = true
   /// Show the section's filter tabs above the grid, when it has any.
   var showFilterTabs = false
+  /// See MediaGridView.centerHeader
+  var centerHeader = false
 
   /// Empty for "All", where the grid starts, even when there's no tab for it.
   @State private var selectedFilterValue = ""
@@ -98,14 +100,16 @@ struct SectionGridView: View {
       backgroundUrl: showBackground ? inlineBackgroundUrl : nil,
       gridSpacing: gridSpacing, lazy: lazy,
       focusFirstCard: focusFirstCard,
+      centerHeader: centerHeader,
       belowTitle: filterTabs.map { tabs in
         AnyView(
-          VStack(alignment: .leading, spacing: 20) {
+          VStack(alignment: centerHeader ? .center : .leading, spacing: 20) {
             SectionFilterRow(
               tabs: tabs,
               corners: SectionFilterCorners(filterStyle: property.styling?.filter_style),
               selectedValue: $selectedFilterValue,
-              focusItems: { focusFirstCard += 1 }
+              focusItems: { focusFirstCard += 1 },
+              centered: centerHeader
             )
             if shownItems.isEmpty {
               Text("Nothing to display").font(.rowSubtitle)
@@ -146,7 +150,8 @@ struct MediaListGridView: View {
       items: items
         .filter { $0.resolvedPermissions?.hide != true }
         .map { MediaPropertySectionMediaItemViewModel.create(media: $0) },
-      topPadding: 40
+      topPadding: 40,
+      centerHeader: true
     )
     .focusSection()
     .task {
@@ -185,6 +190,9 @@ struct MediaGridView: View {
   var lazy = true
   /// Moves focus to the first card whenever it changes.
   var focusFirstCard = 0
+  /// Centers the title and what's below it on the screen, whatever the grid's alignment, and
+  /// makes the title a page title.
+  var centerHeader = false
   /// Shown between the title and the grid, like a section's filter tabs.
   var belowTitle: AnyView? = nil
 
@@ -270,19 +278,25 @@ struct MediaGridView: View {
 
   var body: some View {
     VStack(alignment: gridAlignment, spacing: 0) {
-      HStack {
-        if !title.isEmpty {
-          Text(title)
-            .font(.rowTitle)
-          Spacer()
+      VStack(alignment: centerHeader ? .center : .leading, spacing: 0) {
+        HStack {
+          if !title.isEmpty {
+            Text(title)
+              // A page title, not a row's
+              .font(centerHeader ? .sectionContainerTitle : .rowTitle)
+            if !centerHeader { Spacer() }
+          }
+        }
+        .padding(.top, topPadding)
+        .padding(.bottom, 20)
+
+        if let belowTitle {
+          belowTitle.padding(.bottom, 30)
         }
       }
-      .padding(.top, topPadding)
-      .padding(.bottom, 20)
-
-      if let belowTitle {
-        belowTitle.padding(.bottom, 30)
-      }
+      .frame(maxWidth: centerHeader ? .infinity : nil)
+      // Matches the leading margin, so the header is centered on the screen
+      .padding(.trailing, centerHeader ? rowTrailingMargin : 0)
 
       if lazy {
         LazyVStack(alignment: .leading, spacing: gridSpacing) {

@@ -46,8 +46,11 @@ struct SectionFilterRow: View {
   var canFocus = true
   /// Called with whether one of the tabs has focus.
   var onFocusChange: (Bool) -> Void = { _ in }
+  /// Centers the tabs when they fit on screen. They still scroll from the left when they don't.
+  var centered = false
 
   @FocusState private var focusedValue: String?
+  @State private var width: CGFloat = 0
 
   private var hasAll: Bool { tabs.options.contains { $0.value.isEmpty } }
 
@@ -92,7 +95,14 @@ struct SectionFilterRow: View {
           .disabled(!canFocus && focusedValue == nil)
         }
       }
+      .frame(minWidth: centered ? width : 0)
     }
+    .background(
+      GeometryReader { proxy in
+        Color.clear
+          .onChange(of: proxy.size.width, initial: true) { _, newValue in width = newValue }
+      }
+    )
     // Scroll views clip, which would cut off the focused tab's scale and glow.
     .scrollClipDisabled()
     .focusSection()
