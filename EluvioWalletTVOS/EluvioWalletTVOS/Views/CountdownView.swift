@@ -10,7 +10,15 @@ import SwiftUI
 
 struct PlayerErrorView: View {
   var propertyId: String = ""
-  var title: String = "The media is not available"
+  /// Shown instead of the Property's message.
+  var title: String? = nil
+
+  private var message: String {
+    title
+      ?? PropertyStore.shared.getProperty(id: propertyId)?.media_not_available_message?
+      .nilIfEmpty()
+      ?? "The media is not available"
+  }
 
   var backgroundImageUrl: String {
     PropertyStore.shared.getProperty(id: propertyId)?.backgroundImage ?? ""
@@ -33,8 +41,8 @@ struct PlayerErrorView: View {
           .frame(width: 100, height: 100)
           .padding(.bottom, 52)
 
-        Text(title).font(.system(size: 32, weight: .semibold))
-          .lineLimit(1)
+        // Wraps: a Property's message can run longer than a line.
+        Text(message).font(.system(size: 32, weight: .semibold))
           .frame(maxWidth: 1600)
           .multilineTextAlignment(.center)
           .padding(.bottom, 52)

@@ -46,6 +46,8 @@ public class MediaProperty: Codable, Identifiable, Hashable, Permissionable {
   // by `main_page_inaccessible_message` instead.
   public var main_page_inaccessible: Bool?
   public var main_page_inaccessible_message: String?
+  // Shown on the fullscreen error when this Property's media can't be played.
+  public var media_not_available_message: String?
   // Points to a theme in `styling.card_themes`.
   public var card_theme_id: String?
   // Defines the card themes this Property's pages and sections can reference.
