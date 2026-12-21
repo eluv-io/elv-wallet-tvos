@@ -41,6 +41,17 @@ struct HeaderView: View {
 
 enum MainTab { case Discover, Items, Profile }
 
+extension EnvironmentValues {
+  /// Keeps the nav rail from taking focus for a moment. Content calls it when a Left move
+  /// reaches its leftmost item, so a fling's momentum stops there instead of running on into
+  /// the rail; a fresh swipe after that still gets in. Nil where there is no rail.
+  @Entry var holdNavRail: (() -> Void)? = nil
+}
+
+/// Long enough to outlast a fling's momentum, short enough that a deliberate second swipe
+/// isn't swallowed.
+private let navRailHoldDuration: Duration = .milliseconds(500)
+
 struct MainView: View {
   @Environment(\.colorScheme) var colorScheme
   @EnvironmentObject var eluvio: EluvioAPI
@@ -50,6 +61,8 @@ struct MainView: View {
   @FocusState private var focusedTab: MainTab?
   @Namespace private var mainScope
   @Environment(\.resetFocus) private var resetFocus
+  @State private var navRailHeld = false
+  @State private var navRailRelease: Task<Void, Never>?
 
   /// The rail expands while it holds focus, and scrims the content underneath it.
   private var railExpanded: Bool { focusedTab != nil }
@@ -62,6 +75,16 @@ struct MainView: View {
     Task { @MainActor in resetFocus(in: mainScope) }
   }
 
+  private func holdNavRail() {
+    navRailHeld = true
+    navRailRelease?.cancel()
+    navRailRelease = Task { @MainActor in
+      try? await Task.sleep(for: navRailHoldDuration)
+      guard !Task.isCancelled else { return }
+      navRailHeld = false
+    }
+  }
+
   var body: some View {
     ZStack(alignment: .leading) {
       // Tabs stay mounted and are swapped by opacity, so each one's `.task` fires once rather
@@ -70,6 +93,7 @@ struct MainView: View {
       // out here would drag its hero background off the screen edge with it.
       DiscoverView(leadingInset: NavRail.contentInset)
         .environmentObject(self.eluvio)
+        .environment(\.holdNavRail, holdNavRail)
         .opacity(selection == .Discover ? 1.0 : 0.0)
         .prefersDefaultFocus(selection == .Discover, in: mainScope)
         // Hidden tabs stay mounted, so they have to be taken out of the focus engine
@@ -116,6 +140,8 @@ struct MainView: View {
         },
         onExit: handOffToContent
       )
+      // Out of the focus engine while held, so a move into it simply fails.
+      .disabled(navRailHeld)
     }
     .focusScope(mainScope)
     .preferredColorScheme(colorScheme)

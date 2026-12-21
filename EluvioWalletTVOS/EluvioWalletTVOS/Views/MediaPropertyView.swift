@@ -48,6 +48,7 @@ struct DiscoverRowsView: View {
   @FocusState private var focusedCard: String?
   /// Guards the one-time focus grab below, so it can't yank focus off the rail later.
   @State private var claimedInitialFocus = false
+  @Environment(\.holdNavRail) private var holdNavRail
 
   /// The card that takes focus when the page has none: the one we left from, or the first.
   private var initialCard: String? {
@@ -94,11 +95,24 @@ struct DiscoverRowsView: View {
       claimedInitialFocus = true
       focusedCard = lastClickedCard ?? initialCard
     }
-    .onChange(of: focusedCard) { _, key in
+    .onChange(of: focusedCard) { previous, key in
       // Focus landed somewhere on this page: restoration is either done or moot.
       if key != nil {
         lastClickedCard = nil
       }
+      // Moving left along a row onto its first card: a touch-remote fling would otherwise
+      // carry straight on into the nav rail, so the rail sits out the rest of the gesture.
+      if let previous, let key, previous != key, isFirstCard(key),
+        previous.split(separator: ":").first == key.split(separator: ":").first
+      {
+        holdNavRail?()
+      }
+    }
+  }
+
+  private func isFirstCard(_ key: String) -> Bool {
+    rows.enumerated().contains { rowIndex, row in
+      row.properties.first.map { focusKey(rowIndex: rowIndex, property: $0) } == key
     }
   }
 
