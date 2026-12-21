@@ -127,12 +127,21 @@ struct MediaPropertyRegularSectionView: View {
   /// Empty for "All", where every section starts, even when there's no tab for it.
   @State private var selectedFilterValue = ""
   @State private var filterTabsFocused = false
+  /// How many of the shown items the row holds; see rowItems.
+  @State private var rowLength = Self.rowGrowth
   var useScale = false
   var scaleFactor: CGFloat = 0.7
   var lookForBackground = false
 
   /// How far the widest card grows past its own edge when focus scales it up.
   private static let focusOverhang: CGFloat = 24
+
+  /// The row holds this many cards at first, and grows by as many whenever focus comes within
+  /// rowGrowthMargin of its end. A lazy stack doesn't build its off-screen cards, but the focus
+  /// engine still weighs every one of them when a move has to search the row: Gold Pass's
+  /// 563-card row held the main thread for 4-5s on the first move down into it.
+  private static let rowGrowth = 30
+  private static let rowGrowthMargin = 10
 
   var body: some View {
     ZStack(alignment: .leading) {
@@ -221,7 +230,7 @@ struct MediaPropertyRegularSectionView: View {
                 // hundreds of cards across their rows, and building them all up front held the
                 // main thread for seconds when the page opened.
                 LazyHStack(alignment: .center, spacing: 30) {
-                  ForEach(Array(shownItems.enumerated()), id: \.offset) { _, item in
+                  ForEach(Array(rowItems.enumerated()), id: \.offset) { _, item in
                     SectionItemView(
                       sectionId: section.id,
                       pageId: pageId,
@@ -264,13 +273,21 @@ struct MediaPropertyRegularSectionView: View {
               .defaultFocus(
                 $currentFocusItem,
                 // The last focused card may have been filtered out since.
-                lastFocusItem.flatMap { shownItems.contains($0) ? $0 : nil } ?? shownItems.first,
+                lastFocusItem.flatMap { rowItems.contains($0) ? $0 : nil } ?? shownItems.first,
                 priority: .userInitiated
               )
               .onChange(of: currentFocusItem) {
-                if currentFocusItem != nil {
+                if let currentFocusItem {
                   lastFocusItem = currentFocusItem
+                  if let index = rowItems.firstIndex(of: currentFocusItem),
+                    index >= rowLength - Self.rowGrowthMargin
+                  {
+                    rowLength += Self.rowGrowth
+                  }
                 }
+              }
+              .onChange(of: selectedFilterValue) {
+                rowLength = Self.rowGrowth
               }
             }
           }
@@ -346,6 +363,11 @@ struct MediaPropertyRegularSectionView: View {
   private var shownItems: [MediaPropertySectionMediaItemViewModel] {
     guard let filterTabs else { return items }
     return items.filter { filterTabs.matches($0.sectionItem?.media, value: selectedFilterValue) }
+  }
+
+  /// The shown items the row holds so far.
+  private var rowItems: ArraySlice<MediaPropertySectionMediaItemViewModel> {
+    shownItems.prefix(rowLength)
   }
 
   var titleIcon: String {
