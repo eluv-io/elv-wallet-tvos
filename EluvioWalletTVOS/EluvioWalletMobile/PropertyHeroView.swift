@@ -24,7 +24,9 @@ struct PropertyHeroView: View {
   private var heroDescription: String { heroItem?["display"]["description"].stringValue ?? "" }
 
   private var actions: [HeroAction] {
-    heroItem?["actions"].array?.compactMap { HeroAction.create(from: $0) } ?? []
+    heroItem?["actions"].array?.compactMap {
+      HeroAction.create(from: $0, permissionStates: property.permission_auth_state ?? [:])
+    } ?? []
   }
 
   /// media_link actions only carry the id of their target, so the media has to

@@ -110,7 +110,9 @@ public extension MediaProperty {
 
   /// The header links this TV app can show to the current user.
   public var headerLinks: [HeaderLink] {
-    header_links?.array?.compactMap { HeaderLink.create(from: $0) } ?? []
+    header_links?.array?.compactMap {
+      HeaderLink.create(from: $0, permissionStates: permission_auth_state ?? [:])
+    } ?? []
   }
 
   public var accountType: AccountType {

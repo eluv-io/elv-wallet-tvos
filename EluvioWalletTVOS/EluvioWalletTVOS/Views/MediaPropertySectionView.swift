@@ -570,7 +570,9 @@ struct MediaPropertySectionView: View {
 
   var heroActions: [HeroAction] {
     heroItem?["actions"].array?
-      .compactMap { HeroAction.create(from: $0) }
+      .compactMap {
+        HeroAction.create(from: $0, permissionStates: property.permission_auth_state ?? [:])
+      }
       .filter { !$0.hideOnTv } ?? []
   }
 

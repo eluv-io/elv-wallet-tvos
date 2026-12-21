@@ -64,13 +64,16 @@ public struct HeroAction: Identifiable {
   }
 
   /// Returns nil for actions we can't render or act on (unsupported behavior,
-  /// no button text, or no link target) - those shouldn't show a button at all.
+  /// no button text, or no link target) - those shouldn't show a button at all -
+  /// and for actions hidden from the current user (see isActionVisible).
   /// Text and styling come exclusively from the action's "button" object - the
   /// top-level "text"/"label"/"colors"/"border_radius" fields are a legacy spec
   /// the server still emits with stale defaults, and "button_style" is ignored
   /// by agreement.
-  public static func create(from json: JSON) -> HeroAction? {
-    guard LinkTarget.supportedBehaviors.contains(json["behavior"].stringValue) else { return nil }
+  public static func create(from json: JSON, permissionStates: PermissionStateMap) -> HeroAction? {
+    guard LinkTarget.supportedBehaviors.contains(json["behavior"].stringValue),
+      isActionVisible(json, permissionStates: permissionStates)
+    else { return nil }
 
     let button = json["button"]
     guard let text = button["text"].string?.nilIfEmpty() else { return nil }

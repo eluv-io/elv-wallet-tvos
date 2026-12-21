@@ -16,18 +16,13 @@ public struct HeaderLink: Identifiable, Hashable {
   }
 
   /// Returns nil for links we can't show: no text, no supported target, kept off the TV apps
-  /// by the property owner, or hidden for the current sign-in state.
-  public static func create(from json: JSON) -> HeaderLink? {
+  /// by the property owner, or hidden for the current user (see isActionVisible).
+  public static func create(from json: JSON, permissionStates: PermissionStateMap) -> HeaderLink? {
     guard let text = json["text"].string?.nilIfEmpty(),
       !json["hide_on_tv"].boolValue,
+      isActionVisible(json, permissionStates: permissionStates),
       let target = LinkTarget.parse(json)
     else { return nil }
-
-    switch json["visibility"].stringValue {
-    case "authenticated" where AccountStore.shared.isLoggedOut: return nil
-    case "unauthenticated" where !AccountStore.shared.isLoggedOut: return nil
-    default: break
-    }
 
     return HeaderLink(
       id: json["id"].stringValue,
