@@ -46,6 +46,9 @@ extension EnvironmentValues {
   /// reaches its leftmost item, so a fling's momentum stops there instead of running on into
   /// the rail; a fresh swipe after that still gets in. Nil where there is no rail.
   @Entry var holdNavRail: (() -> Void)? = nil
+  /// Bumped when the nav rail hands focus back to the content, for content that puts focus
+  /// back where it was itself rather than leaving it to `resetFocus`.
+  @Entry var navRailHandOff = 0
 }
 
 /// Long enough to outlast a fling's momentum, short enough that a deliberate second swipe
@@ -63,6 +66,7 @@ struct MainView: View {
   @Environment(\.resetFocus) private var resetFocus
   @State private var navRailHeld = false
   @State private var navRailRelease: Task<Void, Never>?
+  @State private var navRailHandOff = 0
 
   /// The rail expands while it holds focus, and scrims the content underneath it.
   private var railExpanded: Bool { focusedTab != nil }
@@ -72,7 +76,15 @@ struct MainView: View {
   /// would have no default for the focus reset to find.
   private func handOffToContent() {
     focusedTab = nil
-    Task { @MainActor in resetFocus(in: mainScope) }
+    Task { @MainActor in
+      // `resetFocus` only sees Discover as a whole and lands on whatever card it likes, so
+      // Discover restores its own last-focused card instead.
+      if selection == .Discover {
+        navRailHandOff += 1
+      } else {
+        resetFocus(in: mainScope)
+      }
+    }
   }
 
   private func holdNavRail() {
@@ -94,6 +106,7 @@ struct MainView: View {
       DiscoverView(leadingInset: NavRail.contentInset)
         .environmentObject(self.eluvio)
         .environment(\.holdNavRail, holdNavRail)
+        .environment(\.navRailHandOff, navRailHandOff)
         .opacity(selection == .Discover ? 1.0 : 0.0)
         .prefersDefaultFocus(selection == .Discover, in: mainScope)
         // Hidden tabs stay mounted, so they have to be taken out of the focus engine

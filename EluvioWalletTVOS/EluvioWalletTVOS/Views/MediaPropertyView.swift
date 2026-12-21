@@ -49,6 +49,9 @@ struct DiscoverRowsView: View {
   /// Guards the one-time focus grab below, so it can't yank focus off the rail later.
   @State private var claimedInitialFocus = false
   @Environment(\.holdNavRail) private var holdNavRail
+  @Environment(\.navRailHandOff) private var navRailHandOff
+  /// The card that last held focus, for when the nav rail hands focus back.
+  @State private var lastFocusedCard: String? = nil
 
   /// The card that takes focus when the page has none: the one we left from, or the first.
   private var initialCard: String? {
@@ -99,6 +102,7 @@ struct DiscoverRowsView: View {
       // Focus landed somewhere on this page: restoration is either done or moot.
       if key != nil {
         lastClickedCard = nil
+        lastFocusedCard = key
       }
       // Moving left along a row onto its first card: a touch-remote fling would otherwise
       // carry straight on into the nav rail, so the rail sits out the rest of the gesture.
@@ -107,6 +111,9 @@ struct DiscoverRowsView: View {
       {
         holdNavRail?()
       }
+    }
+    .onChange(of: navRailHandOff) {
+      focusedCard = lastFocusedCard ?? initialCard
     }
   }
 
