@@ -12,8 +12,14 @@ public extension ResolvedPermission {
     if authorized {
       behavior == .showIfUnauthorized
     } else {
-      behavior == .hide
+      behavior == .hide || isInvalidPurchaseOptionsState
     }
+  }
+
+  /// If the only permission item is "", this is a private item that nobody can access,
+  /// so there's nothing to purchase.
+  private var isInvalidPurchaseOptionsState: Bool {
+    purchaseGate && permissionItemIds.allSatisfy { $0.isEmpty }
   }
 
   public var disable: Bool {

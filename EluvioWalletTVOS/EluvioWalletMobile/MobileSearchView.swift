@@ -185,7 +185,7 @@ private struct SearchResultsGrid: View {
   private let horizontalPadding: CGFloat = 16
 
   private var items: [MediaPropertySectionItem] {
-    (section.content ?? []).filter { $0.resolvedPermissions?.hide != true }
+    (section.content ?? []).filter { !$0.isHidden }
   }
 
   private var sectionRatio: AspectRatio? {

@@ -124,7 +124,7 @@ struct SectionGridView: View {
       guard let content = section.content else { return }
       items =
         content
-        .filter { $0.resolvedPermissions?.hide != true }
+        .filter { !$0.isHidden }
         .map { MediaPropertySectionMediaItemViewModel.create(item: $0) }
       if showBackground {
         inlineBackgroundUrl = section.display?.inline_background_image?.url

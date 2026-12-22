@@ -246,7 +246,7 @@ public extension MediaPropertySection {
     } else if type?.lowercased() == "container" {
       sections_resolved?.allSatisfy { $0.shouldHide } == true
     } else {
-      content?.allSatisfy { $0.resolvedPermissions?.hide == true } == true
+      content?.allSatisfy { $0.isHidden } == true
     }
   }
 
@@ -259,7 +259,7 @@ public extension MediaPropertySection {
     }
     let items = content ?? []
     if items.isEmpty { return true }
-    return items.allSatisfy { $0.resolvedPermissions?.hide == true }
+    return items.allSatisfy { $0.isHidden }
   }
 }
 

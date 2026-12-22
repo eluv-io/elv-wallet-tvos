@@ -96,7 +96,7 @@ struct SectionRow: View {
 
   var items: [MediaPropertySectionItem] {
     (section.content ?? [])
-      .filter { $0.resolvedPermissions?.hide != true }
+      .filter { !$0.isHidden }
   }
 
   /// A section can force the shape of every card in its row.

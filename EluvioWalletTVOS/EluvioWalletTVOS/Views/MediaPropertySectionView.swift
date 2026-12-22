@@ -335,7 +335,7 @@ struct MediaPropertyRegularSectionView: View {
     var sectionItems: [MediaPropertySectionMediaItemViewModel] = []
     if let content = section.content {
       for item in content {
-        if item.media?.resolvedPermissions?.hide != true {
+        if !item.isHidden {
           let viewItem = MediaPropertySectionMediaItemViewModel.create(item: item)
           sectionItems.append(viewItem)
         }

@@ -343,6 +343,12 @@ public final class MediaPropertySectionItem: Identifiable, Hashable, Permissiona
 }
 
 public extension MediaPropertySectionItem {
+  /// Same as Android's SectionItemEntity.isHidden: the item is hidden by its own permissions
+  /// or by its media's.
+  var isHidden: Bool {
+    resolvedPermissions?.hide == true || media?.resolvedPermissions?.hide == true
+  }
+
   /// True when the user can't play/open this item. Section items wrap a media
   /// object, and the actual gating lives on the media's permissions — the
   /// section item's own permissions describe whether to show the *card*, not
