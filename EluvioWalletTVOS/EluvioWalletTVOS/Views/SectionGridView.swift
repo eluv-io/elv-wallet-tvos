@@ -89,7 +89,7 @@ struct SectionGridView: View {
   var body: some View {
     MediaGridView(
       property: property, pageId: pageId, sectionId: section.id,
-      title: title, items: shownItems,
+      title: title, titleIcon: section.display?.title_icon?.url ?? "", items: shownItems,
       titleAlignment: titleAlignment, gridAlignment: gridAlignment,
       cardTheme: cardTheme, showItemTitles: showItemTitles,
       // The section's aspect ratio applies to every card, like in a carousel. Without one, each
@@ -173,6 +173,8 @@ struct MediaGridView: View {
   /// Set when these items are the contents of a media list, which autoplay needs to know
   var mediaListId: String = ""
   var title: String
+  /// Shown before the title, like a carousel's title icon.
+  var titleIcon: String = ""
   var items: [MediaPropertySectionMediaItemViewModel]
   var titleAlignment: Alignment = .leading
   var gridAlignment: HorizontalAlignment = .leading
@@ -279,7 +281,13 @@ struct MediaGridView: View {
   var body: some View {
     VStack(alignment: gridAlignment, spacing: 0) {
       VStack(alignment: centerHeader ? .center : .leading, spacing: 0) {
-        HStack {
+        HStack(alignment: .center, spacing: 20) {
+          if !titleIcon.isEmpty {
+            ScaledWebImage(url: titleIcon, height: 60)
+              .resizable()
+              .aspectRatio(contentMode: .fit)
+              .frame(width: 60, height: 60)
+          }
           if !title.isEmpty {
             Text(title)
               // A page title, not a row's
